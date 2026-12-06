@@ -43,6 +43,10 @@ fun TopBar(
                     Text("Избранное")
                 }
 
+                Screen.Today.route -> {
+                    Text("Готовлю сегодня")
+                }
+
                 Screen.Packages.route -> {
                     Text("Пакеты рецептов")
                 }

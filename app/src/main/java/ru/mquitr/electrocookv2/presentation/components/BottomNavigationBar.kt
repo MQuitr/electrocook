@@ -17,7 +17,8 @@ fun BottomNavigationBar(
     val screens = listOf(
         Screen.Home,
         Screen.Search,
-        Screen.Favorites
+        Screen.Favorites,
+        Screen.Today
     )
 
     val currentRoute =

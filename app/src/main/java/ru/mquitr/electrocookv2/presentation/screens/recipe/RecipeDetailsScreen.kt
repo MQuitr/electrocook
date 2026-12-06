@@ -16,6 +16,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +39,9 @@ import ru.mquitr.electrocookv2.domain.model.Recipe
 
 @Composable
 fun RecipeDetailsScreen(
-    recipe: Recipe
+    recipe: Recipe,
+    isPlannedToday: Boolean = false,
+    onTodaySelectionChanged: ((Boolean) -> Unit)? = null
 ) {
 
     val context = LocalContext.current
@@ -102,6 +106,20 @@ fun RecipeDetailsScreen(
                             "Добавить в избранное"
                         }
                 )
+            }
+        }
+
+        if (onTodaySelectionChanged != null) {
+            if (isPlannedToday) {
+                OutlinedButton(
+                    onClick = { onTodaySelectionChanged(false) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Убрать из плана на сегодня") }
+            } else {
+                Button(
+                    onClick = { onTodaySelectionChanged(true) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Готовить сегодня") }
             }
         }
 

@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Screen(
@@ -28,6 +29,12 @@ sealed class Screen(
         route = "favorites",
         title = "Избранное",
         icon = Icons.Default.Favorite
+    )
+
+    data object Today : Screen(
+        route = "today",
+        title = "Сегодня",
+        icon = Icons.Default.ShoppingCart
     )
 
     data object Packages : Screen(

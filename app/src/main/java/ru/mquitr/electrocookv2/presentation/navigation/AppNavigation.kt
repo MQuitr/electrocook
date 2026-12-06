@@ -5,6 +5,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import ru.mquitr.electrocookv2.data.local.LocalRecipesRepository
+import ru.mquitr.electrocookv2.data.preferences.TodayPlanStore
+import ru.mquitr.electrocookv2.domain.model.Recipe
+import ru.mquitr.electrocookv2.presentation.screens.today.TodayScreen
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -25,10 +33,23 @@ import ru.mquitr.electrocookv2.presentation.screens.settings.SettingsScreen
 @Composable
 fun App(
     darkTheme: Boolean,
-    onThemeChanged: (Boolean) -> Unit
+    onThemeChanged: (Boolean) -> Unit,
+    todayPlanStore: TodayPlanStore
 ) {
 
     val navController = rememberNavController()
+    val context = LocalContext.current
+    val repository = remember(context) { LocalRecipesRepository(context) }
+    val recipes by remember(repository) {
+        repository.observeRecipesWithDetails()
+    }.collectAsState(initial = null as List<Recipe>?)
+    val plan by todayPlanStore.state.collectAsState()
+
+    // Room выдаёт согласованный снимок после транзакции обновления пакета.
+    // Не очищаем план, пока первоначальная загрузка базы не завершилась.
+    LaunchedEffect(recipes, plan) {
+        recipes?.let { todayPlanStore.reconcile(it) }
+    }
 
     val navBackStackEntry by
     navController.currentBackStackEntryAsState()
@@ -96,6 +117,26 @@ fun App(
                 )
             }
 
+            composable(Screen.Today.route) {
+                TodayScreen(
+                    plan = plan,
+                    availableRecipes = recipes,
+                    onRemoveRecipe = { id ->
+                        recipes?.let { todayPlanStore.setRecipeSelected(id, false, it) }
+                    },
+                    onPurchasedChange = { key, purchased ->
+                        recipes?.let { todayPlanStore.setPurchased(key, purchased, it) }
+                    },
+                    onRecipeClick = { id -> navController.navigate("recipe/$id") },
+                    onFindRecipes = {
+                        navController.navigate(Screen.Search.route) {
+                            popUpTo(navController.graph.startDestinationId)
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+
             composable(Screen.Packages.route) {
                 PackagesScreen()
             }
@@ -132,7 +173,13 @@ fun App(
                         ?: return@composable
 
                 LocalRecipeRoute(
-                    recipeId = recipeId
+                    recipeId = recipeId,
+                    isPlannedToday = recipeId in plan.recipeIds,
+                    onTodaySelectionChanged = if (recipes?.any { it.id == recipeId } == true) {
+                        { selected ->
+                            recipes?.let { todayPlanStore.setRecipeSelected(recipeId, selected, it) }
+                        }
+                    } else null
                 )
             }
         }

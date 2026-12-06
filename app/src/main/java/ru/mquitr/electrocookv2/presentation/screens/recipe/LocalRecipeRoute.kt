@@ -23,7 +23,9 @@ import ru.mquitr.electrocookv2.domain.model.Recipe
 
 @Composable
 fun LocalRecipeRoute(
-    recipeId: Int
+    recipeId: Int,
+    isPlannedToday: Boolean = false,
+    onTodaySelectionChanged: ((Boolean) -> Unit)? = null
 ) {
     val context = LocalContext.current
 
@@ -77,7 +79,9 @@ fun LocalRecipeRoute(
 
         recipe != null -> {
             RecipeDetailsScreen(
-                recipe = requireNotNull(recipe)
+                recipe = requireNotNull(recipe),
+                isPlannedToday = isPlannedToday,
+                onTodaySelectionChanged = onTodaySelectionChanged
             )
         }
 
