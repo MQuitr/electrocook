@@ -23,6 +23,7 @@ import androidx.navigation.navArgument
 import ru.mquitr.electrocookv2.presentation.components.BottomNavigationBar
 import ru.mquitr.electrocookv2.presentation.components.TopBar
 import ru.mquitr.electrocookv2.presentation.screens.about.AboutScreen
+import ru.mquitr.electrocookv2.presentation.screens.onboarding.OnboardingScreen
 import ru.mquitr.electrocookv2.presentation.screens.favorites.FavoritesScreen
 import ru.mquitr.electrocookv2.presentation.screens.home.HomeScreen
 import ru.mquitr.electrocookv2.presentation.screens.packages.PackagesScreen
@@ -59,32 +60,36 @@ fun App(
 
     Scaffold(
         topBar = {
-            TopBar(
-                currentRoute = currentRoute
-                    ?: Screen.Home.route,
+            if (currentRoute != Screen.Onboarding.route) {
+                TopBar(
+                    currentRoute = currentRoute
+                        ?: Screen.Home.route,
 
-                onPackagesClick = {
-                    navController.navigate(
-                        Screen.Packages.route
-                    )
-                },
+                    onPackagesClick = {
+                        navController.navigate(
+                            Screen.Packages.route
+                        )
+                    },
 
-                onSettingsClick = {
-                    navController.navigate(
-                        Screen.Settings.route
-                    )
-                },
+                    onSettingsClick = {
+                        navController.navigate(
+                            Screen.Settings.route
+                        )
+                    },
 
-                onAboutClick = {
-                    navController.navigate(
-                        Screen.About.route
-                    )
-                }
-            )
+                    onAboutClick = {
+                        navController.navigate(
+                            Screen.About.route
+                        )
+                    }
+                )
+            }
         },
 
         bottomBar = {
-            BottomNavigationBar(navController)
+            if (currentRoute != Screen.Onboarding.route) {
+                BottomNavigationBar(navController)
+            }
         }
 
     ) { paddingValues ->
@@ -155,7 +160,24 @@ fun App(
             }
 
             composable(Screen.About.route) {
-                AboutScreen()
+                AboutScreen(
+                    onShowOnboarding = {
+                        navController.navigate(Screen.Onboarding.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+
+            composable(Screen.Onboarding.route) {
+                OnboardingScreen(
+                    isReplay = true,
+                    onFinish = {
+                        if (navController.currentDestination?.route == Screen.Onboarding.route) {
+                            navController.popBackStack()
+                        }
+                    }
+                )
             }
 
             composable(

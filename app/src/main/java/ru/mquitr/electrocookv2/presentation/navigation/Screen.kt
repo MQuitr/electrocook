@@ -52,6 +52,11 @@ sealed class Screen(
         title = "О приложении"
     )
 
+    data object Onboarding : Screen(
+        route = "onboarding",
+        title = "Знакомство с приложением"
+    )
+
     data object RecipeDetails : Screen(
         route = "recipe/{recipeId}",
         title = "Рецепт"

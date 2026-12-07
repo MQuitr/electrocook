@@ -4,7 +4,6 @@ package ru.mquitr.electrocookv2.presentation.screens.about
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,9 +26,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import ru.mquitr.electrocookv2.presentation.components.ElectroCookLogo
 
 @Composable
-fun AboutScreen() {
+fun AboutScreen(
+    onShowOnboarding: () -> Unit
+) {
 
     val context = LocalContext.current
 
@@ -66,23 +69,7 @@ fun AboutScreen() {
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
 
-        // Логотип-заглушка
-        Surface(
-            modifier = Modifier.size(76.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.primaryContainer
-        ) {
-            Box(
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "EC",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            }
-        }
+        ElectroCookLogo(modifier = Modifier.size(88.dp))
 
         // Название и описание приложения
         Column(
@@ -141,7 +128,8 @@ fun AboutScreen() {
 
                 Text(
                     text = "ElectroCook — кулинарный ассистент " +
-                            "с поиском рецептов, фильтрами и избранным.",
+                            "с поиском рецептов, фильтрами, избранным " +
+                            "и ежедневным списком покупок.",
                     style = MaterialTheme.typography.bodyMedium
                 )
 
@@ -154,6 +142,13 @@ fun AboutScreen() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+
+        OutlinedButton(
+            onClick = onShowOnboarding,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Повторить знакомство с приложением")
         }
 
         // Информация о дипломной работе

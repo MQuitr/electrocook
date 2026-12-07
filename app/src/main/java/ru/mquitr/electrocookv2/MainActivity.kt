@@ -4,20 +4,24 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import ru.mquitr.electrocookv2.data.preferences.OnboardingPreferences
 import ru.mquitr.electrocookv2.data.preferences.ThemePreferences
 import ru.mquitr.electrocookv2.data.preferences.TodayPlanStore
 import ru.mquitr.electrocookv2.presentation.navigation.App
+import ru.mquitr.electrocookv2.presentation.screens.onboarding.OnboardingScreen
 import ru.mquitr.electrocookv2.ui.theme.ElectroCookAssistantTheme
 
 class MainActivity : ComponentActivity() {
@@ -52,6 +56,13 @@ class MainActivity : ComponentActivity() {
                 ThemePreferences(this)
             }
 
+            val onboardingPreferences = remember {
+                OnboardingPreferences(this)
+            }
+            var showOnboarding by remember {
+                mutableStateOf(!onboardingPreferences.isCompleted())
+            }
+
             var darkTheme by remember {
                 mutableStateOf(
                     preferences.isDarkTheme()
@@ -79,19 +90,29 @@ class MainActivity : ComponentActivity() {
                 darkTheme = darkTheme
             ) {
 
-                App(
-                    darkTheme = darkTheme,
-                    todayPlanStore = todayPlanStore,
+                if (showOnboarding) {
+                    OnboardingScreen(
+                        modifier = Modifier.safeDrawingPadding(),
+                        onFinish = {
+                            onboardingPreferences.markCompleted()
+                            showOnboarding = false
+                        }
+                    )
+                } else {
+                    App(
+                        darkTheme = darkTheme,
+                        todayPlanStore = todayPlanStore,
 
-                    onThemeChanged = { enabled ->
+                        onThemeChanged = { enabled ->
 
-                        darkTheme = enabled
+                            darkTheme = enabled
 
-                        preferences.saveDarkTheme(
-                            enabled
-                        )
-                    }
-                )
+                            preferences.saveDarkTheme(
+                                enabled
+                            )
+                        }
+                    )
+                }
             }
         }
     }
