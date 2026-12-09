@@ -1,4 +1,3 @@
-
 package ru.mquitr.electrocookv2.presentation.navigation
 
 import androidx.compose.foundation.layout.padding
@@ -35,7 +34,9 @@ import ru.mquitr.electrocookv2.presentation.screens.settings.SettingsScreen
 fun App(
     darkTheme: Boolean,
     onThemeChanged: (Boolean) -> Unit,
-    todayPlanStore: TodayPlanStore
+    todayPlanStore: TodayPlanStore,
+    openToday: Boolean,
+    onTodayOpened: () -> Unit
 ) {
 
     val navController = rememberNavController()
@@ -45,6 +46,15 @@ fun App(
         repository.observeRecipesWithDetails()
     }.collectAsState(initial = null as List<Recipe>?)
     val plan by todayPlanStore.state.collectAsState()
+
+    LaunchedEffect(openToday) {
+        if (openToday) {
+            navController.navigate(Screen.Today.route) {
+                launchSingleTop = true
+            }
+            onTodayOpened()
+        }
+    }
 
     // Room выдаёт согласованный снимок после транзакции обновления пакета.
     // Не очищаем план, пока первоначальная загрузка базы не завершилась.

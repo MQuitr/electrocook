@@ -1,6 +1,11 @@
-
 package ru.mquitr.electrocookv2.presentation.screens.settings
 
+import android.Manifest
+import android.app.TimePickerDialog
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,12 +33,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ru.mquitr.electrocookv2.data.local.ElectroCookDatabase
+import ru.mquitr.electrocookv2.data.notifications.ShoppingReminderScheduler
 import ru.mquitr.electrocookv2.data.network.ServerAddress
 import ru.mquitr.electrocookv2.data.network.ServerHealthClient
 import ru.mquitr.electrocookv2.data.preferences.ServerPreferences
+import ru.mquitr.electrocookv2.data.preferences.ShoppingReminderPreferences
+import java.util.Locale
 
 @Composable
 fun SettingsScreen(
@@ -73,6 +82,38 @@ fun SettingsScreen(
         mutableStateOf(false)
     }
 
+    val reminderPreferences = remember(context) {
+        ShoppingReminderPreferences(context)
+    }
+    var reminderEnabled by remember(reminderPreferences) {
+        mutableStateOf(reminderPreferences.isEnabled())
+    }
+    var reminderHour by remember(reminderPreferences) {
+        mutableStateOf(reminderPreferences.getHour())
+    }
+    var reminderMinute by remember(reminderPreferences) {
+        mutableStateOf(reminderPreferences.getMinute())
+    }
+    var reminderPermissionMessage by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            reminderPreferences.setEnabled(true)
+            reminderEnabled = true
+            reminderPermissionMessage = null
+            ShoppingReminderScheduler.schedule(context, reminderHour, reminderMinute)
+        } else {
+            reminderPreferences.setEnabled(false)
+            reminderEnabled = false
+            reminderPermissionMessage = "Разрешение на уведомления не предоставлено. Его можно включить в настройках Android."
+            ShoppingReminderScheduler.cancel(context)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -100,6 +141,99 @@ fun SettingsScreen(
             Switch(
                 checked = darkTheme,
                 onCheckedChange = onThemeChanged
+            )
+        }
+
+        HorizontalDivider()
+
+        Text(
+            text = "Напоминания о покупках",
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Ежедневное напоминание",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = "Только если в плане остались незакупленные продукты.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Switch(
+                checked = reminderEnabled,
+                onCheckedChange = { enabled ->
+                    if (!enabled) {
+                        reminderPreferences.setEnabled(false)
+                        reminderEnabled = false
+                        reminderPermissionMessage = null
+                        ShoppingReminderScheduler.cancel(context)
+                    } else if (
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.POST_NOTIFICATIONS
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        notificationPermissionLauncher.launch(
+                            Manifest.permission.POST_NOTIFICATIONS
+                        )
+                    } else {
+                        reminderPreferences.setEnabled(true)
+                        reminderEnabled = true
+                        reminderPermissionMessage = null
+                        ShoppingReminderScheduler.schedule(
+                            context,
+                            reminderHour,
+                            reminderMinute
+                        )
+                    }
+                }
+            )
+        }
+
+        OutlinedButton(
+            onClick = {
+                TimePickerDialog(
+                    context,
+                    { _, selectedHour, selectedMinute ->
+                        reminderPreferences.setTime(selectedHour, selectedMinute)
+                        reminderHour = selectedHour
+                        reminderMinute = selectedMinute
+                        if (reminderEnabled) {
+                            ShoppingReminderScheduler.schedule(
+                                context,
+                                selectedHour,
+                                selectedMinute
+                            )
+                        }
+                    },
+                    reminderHour,
+                    reminderMinute,
+                    true
+                ).show()
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                "Время напоминания: " +
+                        String.format(Locale.ROOT, "%02d:%02d", reminderHour, reminderMinute)
+            )
+        }
+
+        reminderPermissionMessage?.let { message ->
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
             )
         }
 
