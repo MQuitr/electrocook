@@ -84,8 +84,6 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            // Синхронизация системных панелей
-            // с текущей темой приложения.
             SideEffect {
 
                 val controller =

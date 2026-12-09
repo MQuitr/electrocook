@@ -45,7 +45,6 @@ fun RecipeCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
 
-            // Фотография блюда из локального хранилища.
             recipe.imageUrl?.let { imageUri ->
 
                 AsyncImage(

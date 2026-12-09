@@ -1,6 +1,7 @@
 package ru.mquitr.electrocookv2.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,15 +23,10 @@ fun RecipeList(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
 
-        items(recipes) { recipe ->
-
-            RecipeCard(
-                recipe = recipe,
-                onClick = {
-                    onRecipeClick(recipe.id)
-                }
-            )
-
+        items(recipes, key = { it.id }) { recipe ->
+            Box(Modifier.animateItem()) {
+                RecipeCard(recipe = recipe, onClick = { onRecipeClick(recipe.id) })
+            }
         }
 
     }

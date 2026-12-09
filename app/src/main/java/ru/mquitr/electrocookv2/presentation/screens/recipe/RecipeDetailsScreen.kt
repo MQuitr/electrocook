@@ -15,12 +15,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -123,7 +123,6 @@ fun RecipeDetailsScreen(
             }
         }
 
-        // Основная фотография блюда.
         recipe.imageUrl?.let { imageUri ->
 
             AsyncImage(
@@ -195,8 +194,6 @@ fun RecipeDetailsScreen(
                 style = MaterialTheme.typography.bodyLarge
             )
 
-            // Фотография отдельного шага.
-            // Отображается только при наличии файла.
             step.imageUrl?.let { imageUri ->
 
                 AsyncImage(

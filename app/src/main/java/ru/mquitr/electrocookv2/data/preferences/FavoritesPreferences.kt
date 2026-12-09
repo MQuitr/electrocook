@@ -29,7 +29,6 @@ class FavoritesPreferences(context: Context) {
             ?: emptySet()
     }
 
-    // Автоматическое наблюдение за избранным.
     fun observeFavoriteIds(): Flow<Set<Int>> = callbackFlow {
 
         val listener =
@@ -81,7 +80,6 @@ class FavoritesPreferences(context: Context) {
         }
     }
 
-    // Используется при удалении пакета рецептов.
     fun removeFavorites(recipeIds: Set<Int>) {
 
         if (recipeIds.isEmpty()) return

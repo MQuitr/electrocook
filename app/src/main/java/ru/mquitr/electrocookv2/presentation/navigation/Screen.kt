@@ -37,6 +37,11 @@ sealed class Screen(
         icon = ChefHatIcon
     )
 
+    data object Delivery : Screen(
+        route = "delivery",
+        title = "Заказ продуктов"
+    )
+
     data object Packages : Screen(
         route = "packages",
         title = "Пакеты рецептов"

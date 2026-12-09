@@ -26,7 +26,6 @@ class LocalRecipesRepository(context: Context) {
                 "[A-Za-z0-9_-]+\\.(webp|png|jpg|jpeg)"
     )
 
-    // Список рецептов для главной и избранного.
     fun observeRecipes(): Flow<List<Recipe>> {
 
         return dao.observeRecipes().map { entities ->
@@ -34,7 +33,6 @@ class LocalRecipesRepository(context: Context) {
         }
     }
 
-    // Полные данные для поиска и фильтров.
     fun observeRecipesWithDetails(): Flow<List<Recipe>> {
 
         return dao.observeRecipesWithDetails().map { items ->
@@ -42,14 +40,12 @@ class LocalRecipesRepository(context: Context) {
         }
     }
 
-    // Подробности отдельного рецепта.
     suspend fun getRecipeById(id: Int): Recipe? {
 
         return dao.getRecipeWithDetailsById(id)
             ?.toDomainRecipe()
     }
 
-    // Единый преобразователь полного рецепта.
     private fun RecipeWithDetails.toDomainRecipe(): Recipe {
 
         val recipeIngredients = ingredients
@@ -84,7 +80,6 @@ class LocalRecipesRepository(context: Context) {
         )
     }
 
-    // Преобразование основной записи Room.
     private fun RecipeEntity.toDomainRecipe(
         ingredients: List<Ingredient> = emptyList(),
         steps: List<CookingStep> = emptyList(),
@@ -113,7 +108,6 @@ class LocalRecipesRepository(context: Context) {
         )
     }
 
-    // Безопасное получение локальной фотографии.
     private fun getLocalImageUri(
         packageId: String,
         imagePath: String?

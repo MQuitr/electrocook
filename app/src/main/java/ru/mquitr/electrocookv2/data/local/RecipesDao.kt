@@ -20,7 +20,6 @@ abstract class RecipesDao {
     abstract fun observeRecipes():
             Flow<List<RecipeEntity>>
 
-    // Полные рецепты для поиска и фильтров.
     @Transaction
     @Query("SELECT * FROM recipes ORDER BY title")
     abstract fun observeRecipesWithDetails():

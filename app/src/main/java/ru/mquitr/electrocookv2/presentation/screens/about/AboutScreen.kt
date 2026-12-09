@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -71,14 +71,13 @@ fun AboutScreen(
 
         ElectroCookLogo(modifier = Modifier.size(88.dp))
 
-        // Название и описание приложения
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
 
             Text(
-                text = "ElectroCook v2",
+                text = "ElectroCook",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
@@ -92,7 +91,6 @@ fun AboutScreen(
             )
         }
 
-        // Версия приложения
         Surface(
             shape = RoundedCornerShape(50.dp),
             color = MaterialTheme.colorScheme.surfaceVariant
@@ -110,7 +108,6 @@ fun AboutScreen(
 
         HorizontalDivider()
 
-        // Информация о проекте
         OutlinedCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp)
@@ -128,8 +125,8 @@ fun AboutScreen(
 
                 Text(
                     text = "ElectroCook — кулинарный ассистент " +
-                            "с поиском рецептов, фильтрами, избранным " +
-                            "и ежедневным списком покупок.",
+                            "с поиском рецептов, фильтрами, избранным, " +
+                            "ежедневным списком покупок и локальными напоминаниями.",
                     style = MaterialTheme.typography.bodyMedium
                 )
 
@@ -151,7 +148,6 @@ fun AboutScreen(
             Text("Повторить знакомство с приложением")
         }
 
-        // Информация о дипломной работе
         OutlinedCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp)

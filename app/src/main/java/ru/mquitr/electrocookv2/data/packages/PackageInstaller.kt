@@ -3,6 +3,7 @@ package ru.mquitr.electrocookv2.data.packages
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
@@ -15,10 +16,9 @@ import ru.mquitr.electrocookv2.data.local.IngredientEntity
 import ru.mquitr.electrocookv2.data.local.InstalledPackageEntity
 import ru.mquitr.electrocookv2.data.local.RecipeEntity
 import ru.mquitr.electrocookv2.data.network.PackageArchiveClient
-import ru.mquitr.electrocookv2.domain.model.RecipePackage
 import ru.mquitr.electrocookv2.data.preferences.FavoritesPreferences
+import ru.mquitr.electrocookv2.domain.model.RecipePackage
 import java.io.ByteArrayOutputStream
-import kotlinx.coroutines.NonCancellable
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -159,7 +159,6 @@ object PackageInstaller {
 
         try {
 
-            // Сначала полностью скачиваем ZIP.
             PackageArchiveClient.download(
                 baseUrl = baseUrl,
                 packageId = packageId,
@@ -172,7 +171,6 @@ object PackageInstaller {
                 )
             }
 
-            // Проверяем структуру ZIP и JSON.
             val manifest = extractArchive(
                 archiveFile,
                 stagingDir
@@ -183,7 +181,6 @@ object PackageInstaller {
                 recipePackage
             )
 
-            // Все фотографии должны присутствовать.
             parsed.imagePaths.forEach { path ->
 
                 val imageFile = File(
@@ -355,7 +352,6 @@ object PackageInstaller {
             .getInstance(appContext)
             .recipesDao()
 
-        // Запоминаем ID рецептов удаляемого пакета.
         val recipeIdsToRemove = dao.observeRecipes()
             .first()
             .filter { recipe ->
@@ -366,14 +362,11 @@ object PackageInstaller {
             }
             .toSet()
 
-        // Удаляем пакет и связанные записи из Room.
         dao.deletePackage(packageId)
 
-        // Убираем его рецепты из избранного.
         FavoritesPreferences(appContext)
             .removeFavorites(recipeIdsToRemove)
 
-        // Удаляем сохранённые изображения.
         val packageDir = File(
             File(appContext.filesDir, "recipe_packages"),
             packageId

@@ -34,12 +34,10 @@ fun FavoritesScreen(
         FavoritesPreferences(context)
     }
 
-    // Рецепты из локальной базы.
     val recipes by remember(repository) {
         repository.observeRecipes()
     }.collectAsState(initial = emptyList())
 
-    // Сохранённые идентификаторы избранного.
     val favoriteIds by remember(favoritesPreferences) {
         favoritesPreferences.observeFavoriteIds()
     }.collectAsState(
