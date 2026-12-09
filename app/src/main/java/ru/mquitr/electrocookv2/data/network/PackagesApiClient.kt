@@ -6,8 +6,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import ru.mquitr.electrocookv2.domain.model.RecipePackage
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 
 object PackagesApiClient {
 
@@ -15,26 +13,12 @@ object PackagesApiClient {
         baseUrl: String
     ): List<RecipePackage> = withContext(Dispatchers.IO) {
 
-        val normalizedUrl = baseUrl.trim().trimEnd('/')
-
-        require(
-            normalizedUrl.startsWith("http://") ||
-                    normalizedUrl.startsWith("https://")
-        ) {
-            "Некорректный адрес сервера"
-        }
-
-        val url = URL("$normalizedUrl/api/packages")
-
-        val connection =
-            url.openConnection() as HttpURLConnection
-
-        connection.requestMethod = "GET"
-        connection.connectTimeout = 5000
-        connection.readTimeout = 5000
-        connection.setRequestProperty(
-            "Accept",
-            "application/json"
+        val connection = ServerHttp.open(
+            baseUrl = baseUrl,
+            endpoint = "/api/packages",
+            connectTimeout = 5000,
+            readTimeout = 5000,
+            accept = "application/json"
         )
 
         try {
@@ -45,25 +29,36 @@ object PackagesApiClient {
                 )
             }
 
-            val response = connection.inputStream
-                .bufferedReader(Charsets.UTF_8)
-                .use { it.readText() }
+            val response = ServerHttp.readJson(connection, 1024 * 1024)
 
             val jsonArray = JSONArray(response)
+
+            if (jsonArray.length() > 200) {
+                throw IOException("Слишком много пакетов в каталоге")
+            }
+            val packageIds = mutableSetOf<String>()
 
             buildList {
 
                 for (index in 0 until jsonArray.length()) {
 
                     val item = jsonArray.getJSONObject(index)
+                    val id = item.getString("id")
+                    val count = item.getInt("recipeCount")
+                    val version = item.getInt("version")
+                    if (!id.matches(Regex("[a-z0-9_-]{1,64}")) ||
+                        !packageIds.add(id) || count < 0 || version <= 0
+                    ) {
+                        throw IOException("Некорректный пакет в каталоге")
+                    }
 
                     add(
                         RecipePackage(
-                            id = item.getString("id"),
+                            id = id,
                             title = item.getString("title"),
                             description = item.getString("description"),
-                            recipeCount = item.getInt("recipeCount"),
-                            version = item.getInt("version"),
+                            recipeCount = count,
+                            version = version,
                             sizeBytes = null
                         )
                     )

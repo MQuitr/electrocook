@@ -5,8 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 
 object ServerHealthClient {
 
@@ -14,26 +12,12 @@ object ServerHealthClient {
         baseUrl: String
     ): String = withContext(Dispatchers.IO) {
 
-        val normalizedUrl = baseUrl.trim().trimEnd('/')
-
-        require(
-            normalizedUrl.startsWith("http://") ||
-                    normalizedUrl.startsWith("https://")
-        ) {
-            "Адрес должен начинаться с http:// или https://"
-        }
-
-        val url = URL("$normalizedUrl/api/health")
-
-        val connection =
-            url.openConnection() as HttpURLConnection
-
-        connection.requestMethod = "GET"
-        connection.connectTimeout = 5000
-        connection.readTimeout = 5000
-        connection.setRequestProperty(
-            "Accept",
-            "application/json"
+        val connection = ServerHttp.open(
+            baseUrl = baseUrl,
+            endpoint = "/api/health",
+            connectTimeout = 5000,
+            readTimeout = 5000,
+            accept = "application/json"
         )
 
         try {
@@ -43,9 +27,7 @@ object ServerHealthClient {
                 )
             }
 
-            val response = connection.inputStream
-                .bufferedReader(Charsets.UTF_8)
-                .use { it.readText() }
+            val response = ServerHttp.readJson(connection, 64 * 1024)
 
             val json = JSONObject(response)
 

@@ -7,8 +7,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 
 object PackageArchiveClient {
 
@@ -20,27 +18,17 @@ object PackageArchiveClient {
         destination: File
     ) = withContext(Dispatchers.IO) {
 
-        require(packageId.matches(Regex("[a-z0-9_-]+"))) {
+        require(packageId.matches(Regex("[a-z0-9_-]{1,64}"))) {
             "Некорректный идентификатор пакета"
         }
 
-        val address = baseUrl.trim().trimEnd('/')
-
-        require(
-            address.startsWith("http://") ||
-                    address.startsWith("https://")
-        ) {
-            "Некорректный адрес сервера"
-        }
-
-        val connection = URL(
-            "$address/api/packages/$packageId/download"
-        ).openConnection() as HttpURLConnection
-
-        connection.requestMethod = "GET"
-        connection.connectTimeout = 10000
-        connection.readTimeout = 30000
-        connection.instanceFollowRedirects = false
+        val connection = ServerHttp.open(
+            baseUrl = baseUrl,
+            endpoint = "/api/packages/$packageId/download",
+            connectTimeout = 10000,
+            readTimeout = 30000,
+            accept = "application/zip"
+        )
 
         try {
             if (connection.responseCode != 200) {

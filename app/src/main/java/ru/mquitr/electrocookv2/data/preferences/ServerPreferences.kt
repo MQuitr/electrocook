@@ -2,6 +2,7 @@
 package ru.mquitr.electrocookv2.data.preferences
 
 import android.content.Context
+import ru.mquitr.electrocookv2.data.network.ServerAddress
 
 class ServerPreferences(context: Context) {
 
@@ -29,7 +30,7 @@ class ServerPreferences(context: Context) {
         preferences.edit()
             .putString(
                 SERVER_URL_KEY,
-                url.trim().trimEnd('/')
+                ServerAddress.normalize(url)
             )
             .apply()
     }

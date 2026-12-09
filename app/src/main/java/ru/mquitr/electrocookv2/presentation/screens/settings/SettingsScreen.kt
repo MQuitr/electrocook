@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ru.mquitr.electrocookv2.data.local.ElectroCookDatabase
+import ru.mquitr.electrocookv2.data.network.ServerAddress
 import ru.mquitr.electrocookv2.data.network.ServerHealthClient
 import ru.mquitr.electrocookv2.data.preferences.ServerPreferences
 
@@ -145,29 +146,26 @@ fun SettingsScreen(
                 Text("Адрес сервера")
             },
             singleLine = true,
+            enabled = !isChecking,
             modifier = Modifier.fillMaxWidth()
         )
 
         Button(
             onClick = {
 
-                val address = serverUrl.trim().trimEnd('/')
+                val validation = runCatching { ServerAddress.normalize(serverUrl) }
+                val address = validation.getOrNull()
 
-                if (
-                    !address.startsWith("http://") &&
-                    !address.startsWith("https://")
-                ) {
-
-                    connectionMessage =
-                        "Укажите адрес с http:// или https://"
-
+                if (address == null) {
+                    connectionMessage = validation.exceptionOrNull()?.message
+                        ?: "Некорректный адрес сервера"
                 } else {
-
                     serverPreferences.saveServerUrl(address)
+                    serverUrl = address
+                    connectionMessage = null
+                    isChecking = true
 
                     scope.launch {
-
-                        isChecking = true
 
                         try {
 
@@ -218,7 +216,9 @@ fun SettingsScreen(
         Text(
             text = "Для эмулятора: http://10.0.2.2:8080. " +
                     "Для физического телефона укажите " +
-                    "локальный IP-адрес компьютера.",
+                    "локальный IP-адрес компьютера. HTTP разрешён только " +
+                    "для локальных IP-адресов; используйте доверенную сеть. " +
+                    "Для внешнего сервера необходим HTTPS.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
