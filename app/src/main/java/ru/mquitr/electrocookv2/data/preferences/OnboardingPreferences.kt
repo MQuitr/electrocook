@@ -1,8 +1,8 @@
 package ru.mquitr.electrocookv2.data.preferences
 
 import android.content.Context
+import androidx.core.content.edit
 
-/** Отдельная отметка о прохождении знакомства с приложением. */
 class OnboardingPreferences(context: Context) {
 
     private val preferences = context.applicationContext.getSharedPreferences(
@@ -12,6 +12,8 @@ class OnboardingPreferences(context: Context) {
     fun isCompleted(): Boolean = preferences.getBoolean("completed", false)
 
     fun markCompleted() {
-        preferences.edit().putBoolean("completed", true).apply()
+        preferences.edit {
+            putBoolean("completed", true)
+        }
     }
 }

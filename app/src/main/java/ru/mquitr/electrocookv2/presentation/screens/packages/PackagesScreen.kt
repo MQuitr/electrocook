@@ -192,7 +192,6 @@ fun PackagesScreen() {
         }
     }
 
-    // Серверный каталог.
     LaunchedEffect(serverUrl, retryCount) {
 
         isLoading = true
@@ -219,7 +218,6 @@ fun PackagesScreen() {
         }
     }
 
-    // Локальные сведения для офлайн-режима.
     val localPackages = installedPackages.map {
             installed ->
 
@@ -417,7 +415,6 @@ fun PackagesScreen() {
         }
     }
 
-    // Подтверждение удаления.
     packageToRemove?.let { selectedPackage ->
 
         AlertDialog(

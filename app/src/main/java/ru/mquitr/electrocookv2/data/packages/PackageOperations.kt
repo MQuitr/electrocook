@@ -201,7 +201,6 @@ object PackageOperations {
                 }
             }
 
-            // Остатки временных ZIP.
             val cachedFiles = appContext.cacheDir
                 .listFiles()
                 ?: emptyArray()
@@ -225,7 +224,6 @@ object PackageOperations {
                 }
             }
 
-            // Проверяем сохранённое избранное.
             val availableRecipeIds = dao
                 .observeRecipes()
                 .first()
@@ -243,8 +241,6 @@ object PackageOperations {
                 obsoleteFavoriteIds
             )
 
-            // Проверяем наличие файлов
-            // активной версии каждого пакета.
             val missingPackageIds =
                 installedPackages.filter { installed ->
 

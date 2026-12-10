@@ -2,6 +2,7 @@
 package ru.mquitr.electrocookv2.data.preferences
 
 import android.content.Context
+import androidx.core.content.edit
 import android.content.SharedPreferences
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +19,7 @@ class FavoritesPreferences(context: Context) {
 
     companion object {
         private const val FAVORITES_KEY = "favorite_recipe_ids"
+        private val mutationLock = Any()
     }
 
     fun getFavoriteIds(): Set<Int> {
@@ -29,7 +31,6 @@ class FavoritesPreferences(context: Context) {
             ?: emptySet()
     }
 
-    // Автоматическое наблюдение за избранным.
     fun observeFavoriteIds(): Flow<Set<Int>> = callbackFlow {
 
         val listener =
@@ -58,21 +59,21 @@ class FavoritesPreferences(context: Context) {
         return recipeId in getFavoriteIds()
     }
 
-    fun addFavorite(recipeId: Int) {
+    fun addFavorite(recipeId: Int) = synchronized(mutationLock) {
 
         saveFavorites(
             getFavoriteIds() + recipeId
         )
     }
 
-    fun removeFavorite(recipeId: Int) {
+    fun removeFavorite(recipeId: Int) = synchronized(mutationLock) {
 
         saveFavorites(
             getFavoriteIds() - recipeId
         )
     }
 
-    fun toggleFavorite(recipeId: Int) {
+    fun toggleFavorite(recipeId: Int) = synchronized(mutationLock) {
 
         if (isFavorite(recipeId)) {
             removeFavorite(recipeId)
@@ -81,10 +82,9 @@ class FavoritesPreferences(context: Context) {
         }
     }
 
-    // Используется при удалении пакета рецептов.
-    fun removeFavorites(recipeIds: Set<Int>) {
+    fun removeFavorites(recipeIds: Set<Int>) = synchronized(mutationLock) {
 
-        if (recipeIds.isEmpty()) return
+        if (recipeIds.isEmpty()) return@synchronized
 
         saveFavorites(
             getFavoriteIds() - recipeIds
@@ -93,11 +93,11 @@ class FavoritesPreferences(context: Context) {
 
     private fun saveFavorites(favorites: Set<Int>) {
 
-        preferences.edit()
-            .putStringSet(
+        preferences.edit {
+            putStringSet(
                 FAVORITES_KEY,
                 favorites.map { it.toString() }.toSet()
             )
-            .apply()
+        }
     }
 }

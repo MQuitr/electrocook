@@ -45,10 +45,9 @@ fun BottomNavigationBar(
                 },
 
                 icon = {
-                    Icon(
-                        imageVector = screen.icon!!,
-                        contentDescription = screen.title
-                    )
+                    screen.icon?.let { vector ->
+                        Icon(imageVector = vector, contentDescription = null)
+                    }
                 },
 
                 label = {

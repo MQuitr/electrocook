@@ -1,5 +1,7 @@
 package ru.mquitr.electrocookv2.presentation.screens.today
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +48,8 @@ fun TodayScreen(
     onRemoveRecipe: (Int) -> Unit,
     onPurchasedChange: (String, Boolean) -> Unit,
     onRecipeClick: (Int) -> Unit,
-    onFindRecipes: () -> Unit
+    onFindRecipes: () -> Unit,
+    onOrderProducts: () -> Unit = {}
 ) {
     if (availableRecipes == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -58,6 +61,11 @@ fun TodayScreen(
     val recipes = plan.selectedRecipes(availableRecipes)
     val shoppingItems = plan.shoppingItems(availableRecipes)
     val purchasedCount = shoppingItems.count { it.key in plan.purchasedKeys }
+    val animatedProgress by animateFloatAsState(
+        targetValue = if (shoppingItems.isEmpty()) 1f else purchasedCount.toFloat() / shoppingItems.size,
+        animationSpec = tween(250),
+        label = "shoppingProgress"
+    )
     val ready = recipes.isNotEmpty() && purchasedCount == shoppingItems.size
     var showRecipes by rememberSaveable(plan.date.toString()) { mutableStateOf(false) }
     var cookingMode by rememberSaveable(plan.date.toString()) { mutableStateOf(false) }
@@ -68,7 +76,9 @@ fun TodayScreen(
 
     if (recipes.isEmpty()) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.Start
         ) {
@@ -89,7 +99,9 @@ fun TodayScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
@@ -134,8 +146,10 @@ fun TodayScreen(
                 Text("Список покупок", style = MaterialTheme.typography.headlineSmall)
                 Text("Куплено или уже есть: $purchasedCount из ${shoppingItems.size}")
                 LinearProgressIndicator(
-                    progress = { if (shoppingItems.isEmpty()) 1f else purchasedCount.toFloat() / shoppingItems.size },
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                    progress = { animatedProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
                 )
                 HorizontalDivider()
             }
@@ -154,6 +168,9 @@ fun TodayScreen(
                 ) { Text("Перейти к приготовлению") }
                 if (!ready) {
                     Text("Отметьте все продукты, чтобы начать приготовление.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = onOrderProducts, modifier = Modifier.fillMaxWidth()) {
+                        Text("Заказать продукты")
+                    }
                 }
             }
         }
@@ -171,7 +188,8 @@ fun TodayScreen(
 private fun ShoppingRow(item: ShoppingItem, purchased: Boolean, onChange: (Boolean) -> Unit) {
     val decoration = if (purchased) TextDecoration.LineThrough else TextDecoration.None
     Row(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
             .toggleable(value = purchased, role = Role.Checkbox, onValueChange = onChange)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -2,6 +2,7 @@
 package ru.mquitr.electrocookv2.data.preferences
 
 import android.content.Context
+import androidx.core.content.edit
 import ru.mquitr.electrocookv2.data.network.ServerAddress
 
 class ServerPreferences(context: Context) {
@@ -27,11 +28,11 @@ class ServerPreferences(context: Context) {
     }
 
     fun saveServerUrl(url: String) {
-        preferences.edit()
-            .putString(
+        preferences.edit {
+            putString(
                 SERVER_URL_KEY,
                 ServerAddress.normalize(url)
             )
-            .apply()
+        }
     }
 }

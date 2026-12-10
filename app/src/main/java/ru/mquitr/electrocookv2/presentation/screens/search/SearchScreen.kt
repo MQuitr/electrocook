@@ -1,13 +1,14 @@
 package ru.mquitr.electrocookv2.presentation.screens.search
 
 import android.app.Activity
-import android.content.Intent
 import android.content.ActivityNotFoundException
-import android.widget.Toast
+import android.content.Intent
 import android.speech.RecognizerIntent
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,8 +19,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,19 +34,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalContext
 import ru.mquitr.electrocookv2.data.local.LocalRecipesRepository
 import ru.mquitr.electrocookv2.presentation.components.AllergensFilterCard
 import ru.mquitr.electrocookv2.presentation.components.FilterOption
-import ru.mquitr.electrocookv2.presentation.components.RecipeCard
 import ru.mquitr.electrocookv2.presentation.components.FilterSection
 import ru.mquitr.electrocookv2.presentation.components.NumericFilterCard
+import ru.mquitr.electrocookv2.presentation.components.RecipeCard
 
 @Composable
 fun SearchScreen(
@@ -60,7 +73,7 @@ fun SearchScreen(
         mutableStateOf("")
     }
 
-    var searchByIngredients by remember { mutableStateOf(false) }
+    var searchByIngredients by rememberSaveable { mutableStateOf(false) }
 
     var caloriesFilter by rememberSaveable {
         mutableIntStateOf(0)
@@ -120,7 +133,7 @@ fun SearchScreen(
         )
     }
 
-    val allergens = remember {
+    val allergens = remember(allRecipes) {
 
         listOf(
 
@@ -134,8 +147,12 @@ fun SearchScreen(
 
             "Рыба",
 
-            "Морепродукты"
-        )
+            "Морепродукты",
+            "Соя"
+        ).plus(allRecipes.flatMap { it.allergens })
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase(java.util.Locale.ROOT) }
     }
 
     val speechLauncher =
@@ -250,6 +267,14 @@ fun SearchScreen(
                 "${selectedAllergens.size} выбрано"
         }
 
+    val activeFilterCount = listOf(
+        searchByIngredients,
+        caloriesLimit != null,
+        cookingTimeLimit != null,
+        servingsLimit != null,
+        selectedAllergens.isNotEmpty()
+    ).count { it }
+
     val recipes =
         allRecipes
             .filter { recipe ->
@@ -300,7 +325,9 @@ fun SearchScreen(
 
                         recipe.allergens.none {
 
-                            it in selectedAllergens
+                            allergen -> selectedAllergens.any { selected ->
+                                allergen.trim().equals(selected.trim(), ignoreCase = true)
+                            }
                         }
             }
 
@@ -415,7 +442,7 @@ fun SearchScreen(
             ) {
 
                 Text(
-                    text = "Фильтры",
+                    text = "Параметры поиска",
                     style = MaterialTheme.typography.titleLarge
                 )
 
@@ -448,96 +475,106 @@ fun SearchScreen(
 
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            FilterSection(
+                title = "Фильтры",
+                subtitle = if (activeFilterCount == 0) "Не выбраны" else "Активных: $activeFilterCount",
+                leadingIcon = Icons.Default.Tune
             ) {
-
-                FilterSection(
-                    title = "Ингредиенты",
-                    subtitle = ingredientsSubtitle
-                ) {
-                    FilterItem(
-                        title = "Поиск по ингредиентам",
-                        checked = searchByIngredients,
-                        onCheckedChange = {
-                            searchByIngredients = it
-                        }
-                    )
-                }
-
-                FilterSection(
-                    title = "Калорийность",
-                    subtitle = caloriesSubtitle
-                ) {
-                    NumericFilterCard(
-                        options = caloriesOptions,
-                        selectedIndex = caloriesFilter,
-                        customValue = customCalories,
-                        maxValue = 20000,
-                        customLabel = "Калории",
-                        onSelectedChange = {
-                            caloriesFilter = it
-                        },
-                        onCustomValueChange = {
-                            customCalories = it
-                        }
-                    )
-                }
-
-                FilterSection(
-                    title = "Время приготовления",
-                    subtitle = cookingSubtitle
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
 
-                    NumericFilterCard(
-                        options = cookingTimeOptions,
-                        selectedIndex = cookingTimeFilter,
-                        customValue = customCookingTime,
-                        maxValue = 1440,
-                        customLabel = "Минут",
-                        onSelectedChange = {
-                            cookingTimeFilter = it
-                        },
-                        onCustomValueChange = {
-                            customCookingTime = it
-                        }
-                    )
-                }
+                    FilterSection(
+                        title = "Ингредиенты",
+                        leadingIcon = Icons.Default.Restaurant,
+                        subtitle = ingredientsSubtitle
+                    ) {
+                        FilterItem(
+                            title = "Поиск по ингредиентам",
+                            checked = searchByIngredients,
+                            onCheckedChange = {
+                                searchByIngredients = it
+                            }
+                        )
+                    }
 
-                FilterSection(
-                    title = "Количество порций",
-                    subtitle = servingsSubtitle
-                ) {
+                    FilterSection(
+                        title = "Калорийность",
+                        leadingIcon = Icons.Default.LocalFireDepartment,
+                        subtitle = caloriesSubtitle
+                    ) {
+                        NumericFilterCard(
+                            options = caloriesOptions,
+                            selectedIndex = caloriesFilter,
+                            customValue = customCalories,
+                            maxValue = 20000,
+                            customLabel = "Калории",
+                            onSelectedChange = {
+                                caloriesFilter = it
+                            },
+                            onCustomValueChange = {
+                                customCalories = it
+                            }
+                        )
+                    }
 
-                    NumericFilterCard(
-                        options = servingsOptions,
-                        selectedIndex = servingsFilter,
-                        customValue = customServings,
-                        maxValue = 100,
-                        customLabel = "Порций",
-                        onSelectedChange = {
-                            servingsFilter = it
-                        },
-                        onCustomValueChange = {
-                            customServings = it
-                        }
-                    )
-                }
+                    FilterSection(
+                        title = "Время приготовления",
+                        leadingIcon = Icons.Default.Timer,
+                        subtitle = cookingSubtitle
+                    ) {
 
-                FilterSection(
-                    title = "Аллергены",
-                    subtitle = allergensSubtitle
-                ) {
-                    AllergensFilterCard(
-                        allergens = allergens,
-                        selectedAllergens = selectedAllergens,
-                        onSelectionChanged = {
-                            selectedAllergens = it
-                        }
-                    )
+                        NumericFilterCard(
+                            options = cookingTimeOptions,
+                            selectedIndex = cookingTimeFilter,
+                            customValue = customCookingTime,
+                            maxValue = 1440,
+                            customLabel = "Минут",
+                            onSelectedChange = {
+                                cookingTimeFilter = it
+                            },
+                            onCustomValueChange = {
+                                customCookingTime = it
+                            }
+                        )
+                    }
+
+                    FilterSection(
+                        title = "Количество порций",
+                        leadingIcon = Icons.Default.People,
+                        subtitle = servingsSubtitle
+                    ) {
+
+                        NumericFilterCard(
+                            options = servingsOptions,
+                            selectedIndex = servingsFilter,
+                            customValue = customServings,
+                            maxValue = 100,
+                            customLabel = "Порций",
+                            onSelectedChange = {
+                                servingsFilter = it
+                            },
+                            onCustomValueChange = {
+                                customServings = it
+                            }
+                        )
+                    }
+
+                    FilterSection(
+                        title = "Аллергены",
+                        leadingIcon = Icons.Default.Warning,
+                        subtitle = allergensSubtitle
+                    ) {
+                        AllergensFilterCard(
+                            allergens = allergens,
+                            selectedAllergens = selectedAllergens,
+                            onSelectionChanged = {
+                                selectedAllergens = it
+                            }
+                        )
+                    }
                 }
             }
 
@@ -561,14 +598,10 @@ fun SearchScreen(
             )
         }
 
-        items(recipes) { recipe ->
-
-            RecipeCard(
-                recipe = recipe,
-                onClick = {
-                    onRecipeClick(recipe.id)
-                }
-            )
+        items(recipes, key = { it.id }) { recipe ->
+            Box(Modifier.animateItem()) {
+                RecipeCard(recipe = recipe, onClick = { onRecipeClick(recipe.id) })
+            }
         }
     }
 }

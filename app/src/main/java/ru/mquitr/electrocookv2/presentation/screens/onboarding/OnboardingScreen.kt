@@ -49,7 +49,7 @@ private data class WelcomePage(
 
 private val pages = listOf(
     WelcomePage(
-        title = "Добро пожаловать в ElectroCook!",
+        title = "Добро пожаловать в «Кулинарный ассистент»!",
         description = "Кулинарный ассистент для поиска рецептов, планирования покупок и приготовления любимых блюд.",
         tip = "Здесь всё необходимое для готовки собрано в одном приложении."
     ),
@@ -106,7 +106,7 @@ fun OnboardingScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "ElectroCook",
+                    text = "Кулинарный ассистент",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )

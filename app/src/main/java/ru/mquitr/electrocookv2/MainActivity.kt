@@ -1,5 +1,6 @@
 package ru.mquitr.electrocookv2
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -17,6 +18,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.Duration
+import java.time.ZonedDateTime
+import ru.mquitr.electrocookv2.data.notifications.ShoppingReminderScheduler
 import ru.mquitr.electrocookv2.data.preferences.OnboardingPreferences
 import ru.mquitr.electrocookv2.data.preferences.ThemePreferences
 import ru.mquitr.electrocookv2.data.preferences.TodayPlanStore
@@ -30,6 +34,15 @@ class MainActivity : ComponentActivity() {
         TodayPlanStore(this)
     }
 
+    private val openTodayState = mutableStateOf(false)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openTodayState.value = intent.getBooleanExtra(EXTRA_OPEN_TODAY, false)
+        intent.removeExtra(EXTRA_OPEN_TODAY)
+    }
+
     override fun onResume() {
         super.onResume()
         todayPlanStore.refreshDate()
@@ -38,14 +51,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        enableEdgeToEdge()
+        openTodayState.value = intent.getBooleanExtra(EXTRA_OPEN_TODAY, false)
+        intent.removeExtra(EXTRA_OPEN_TODAY)
 
-        // Проверяем дату только пока Activity видима.
+        enableEdgeToEdge()
+        ShoppingReminderScheduler.scheduleIfEnabled(this)
+
+        // Проверяем полночь, а также изменения системного времени во время работы.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     todayPlanStore.refreshDate()
-                    delay(1000)
+                    val now = ZonedDateTime.now()
+                    val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+                    delay(Duration.between(now, midnight).toMillis().coerceIn(1L, 60_000L))
                 }
             }
         }
@@ -69,8 +88,6 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            // Синхронизация системных панелей
-            // с текущей темой приложения.
             SideEffect {
 
                 val controller =
@@ -102,6 +119,10 @@ class MainActivity : ComponentActivity() {
                     App(
                         darkTheme = darkTheme,
                         todayPlanStore = todayPlanStore,
+                        openToday = openTodayState.value,
+                        onTodayOpened = {
+                            openTodayState.value = false
+                        },
 
                         onThemeChanged = { enabled ->
 
@@ -115,5 +136,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_TODAY =
+            "ru.mquitr.electrocookv2.extra.OPEN_TODAY"
     }
 }

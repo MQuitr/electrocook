@@ -4,8 +4,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.ui.graphics.vector.ImageVector
+import ru.mquitr.electrocookv2.presentation.components.ChefHatIcon
 
 sealed class Screen(
     val route: String,
@@ -34,7 +34,12 @@ sealed class Screen(
     data object Today : Screen(
         route = "today",
         title = "Сегодня",
-        icon = Icons.Default.ShoppingCart
+        icon = ChefHatIcon
+    )
+
+    data object Delivery : Screen(
+        route = "delivery",
+        title = "Заказ продуктов"
     )
 
     data object Packages : Screen(
