@@ -59,12 +59,14 @@ class ShoppingReminderReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         // DB читается вне главного потока; план и настройки перепроверяются непосредственно перед отправкой.
         CoroutineScope(Dispatchers.Main.immediate).launch {
+            var retryOnFailure = false
             try {
                 val recipes = withTimeoutOrNull(7_000L) {
                     withContext(Dispatchers.IO) {
                         LocalRecipesRepository(context).observeRecipesWithDetails().first()
                     }
                 } ?: run {
+                    retryOnFailure = true
                     Log.w("ShoppingReminder", "Recipe lookup timed out")
                     return@launch
                 }
@@ -82,12 +84,16 @@ class ShoppingReminderReceiver : BroadcastReceiver() {
                     preferences.markSent(current.toLocalDate())
                 }
             } catch (exception: CancellationException) {
+                retryOnFailure = true
                 throw exception
             } catch (exception: Exception) {
+                retryOnFailure = true
                 Log.w("ShoppingReminder", "Unable to deliver reminder", exception)
             } finally {
                 try {
-                    ShoppingReminderScheduler.scheduleAfterDelivery(context, expectedMillis)
+                    ShoppingReminderScheduler.scheduleAfterDelivery(context, expectedMillis, retryOnFailure)
+                } catch (exception: Exception) {
+                    Log.w("ShoppingReminder", "Unable to schedule next reminder", exception)
                 } finally {
                     pendingResult.finish()
                 }

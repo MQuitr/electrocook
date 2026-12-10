@@ -28,8 +28,18 @@ object ShoppingReminderScheduler {
         }
         val now = ZonedDateTime.now()
         val time = LocalTime.of(preferences.getHour(), preferences.getMinute())
-        val date = ReminderTiming.nextDate(now, time, preferences.pendingDate(), preferences.sentDates())
-        register(context, preferences, date, time, now)
+        val pendingDate = preferences.pendingDate()
+        val pendingMillis = preferences.pendingMillis()
+        val retryCount = preferences.retryCount()
+        val sentDates = preferences.sentDates()
+        if (pendingDate != null &&
+            ReminderTiming.keepRetry(now, pendingDate, pendingMillis, retryCount, sentDates)
+        ) {
+            register(context, preferences, pendingDate, pendingMillis, retryCount)
+            return
+        }
+        val date = ReminderTiming.nextDate(now, time, pendingDate, sentDates)
+        registerDaily(context, preferences, date, time, now)
     }
 
     // Явное изменение настроек начинает новое расписание, но не снимает дневной лимит.
@@ -42,10 +52,10 @@ object ShoppingReminderScheduler {
         val now = ZonedDateTime.now()
         val time = LocalTime.of(hour, minute)
         val date = ReminderTiming.nextDate(now, time, null, preferences.sentDates())
-        register(context, preferences, date, time, now)
+        registerDaily(context, preferences, date, time, now)
     }
 
-    fun scheduleAfterDelivery(context: Context, expectedMillis: Long) {
+    fun scheduleAfterDelivery(context: Context, expectedMillis: Long, retryOnFailure: Boolean) {
         val preferences = ShoppingReminderPreferences(context)
         if (!preferences.isEnabled() || preferences.pendingMillis() != expectedMillis) return
         val now = ZonedDateTime.now()
@@ -54,11 +64,20 @@ object ShoppingReminderScheduler {
             scheduleIfEnabled(context)
             return
         }
-        val date = ReminderTiming.nextDate(now, time, now.toLocalDate().plusDays(1), preferences.sentDates())
-        register(context, preferences, date, time, now)
+        val sentDates = preferences.sentDates()
+        if (retryOnFailure) {
+            val retries = preferences.retryCount()
+            val retryAt = ReminderTiming.retryAt(now, preferences.pendingDate(), sentDates, retries)
+            if (retryAt != null) {
+                register(context, preferences, retryAt.toLocalDate(), retryAt.toInstant().toEpochMilli(), retries + 1)
+                return
+            }
+        }
+        val date = ReminderTiming.nextDate(now, time, now.toLocalDate().plusDays(1), sentDates)
+        registerDaily(context, preferences, date, time, now)
     }
 
-    private fun register(
+    private fun registerDaily(
         context: Context,
         preferences: ShoppingReminderPreferences,
         date: LocalDate,
@@ -66,8 +85,18 @@ object ShoppingReminderScheduler {
         now: ZonedDateTime
     ) {
         val millis = date.atTime(time).atZone(now.zone).toInstant().toEpochMilli()
+        register(context, preferences, date, millis, 0)
+    }
+
+    private fun register(
+        context: Context,
+        preferences: ShoppingReminderPreferences,
+        date: LocalDate,
+        millis: Long,
+        retryCount: Int
+    ) {
         // Просроченный сигнал за сегодня остаётся за сегодня. Android доставит его при первой возможности.
-        preferences.savePending(date, millis)
+        preferences.savePending(date, millis, retryCount)
         val pending = requireNotNull(PendingIntent.getBroadcast(
             context,
             REQUEST_CODE,

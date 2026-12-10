@@ -42,15 +42,19 @@ class ShoppingReminderPreferences(context: Context) {
     fun sentDates(): Set<LocalDate> = preferences.getStringSet(KEY_SENT_DATES, emptySet())
         .orEmpty().mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
 
-    fun savePending(date: LocalDate, millis: Long) {
+    fun retryCount(): Int = preferences.getInt(KEY_RETRY_COUNT, 0)
+
+    fun savePending(date: LocalDate, millis: Long, retryCount: Int = 0) {
         preferences.edit()
             .putString(KEY_PENDING_DATE, date.toString())
             .putLong(KEY_PENDING_MILLIS, millis)
+            .putInt(KEY_RETRY_COUNT, retryCount)
             .apply()
     }
 
     fun clearPending() {
-        preferences.edit().remove(KEY_PENDING_DATE).remove(KEY_PENDING_MILLIS).apply()
+        preferences.edit().remove(KEY_PENDING_DATE).remove(KEY_PENDING_MILLIS)
+            .remove(KEY_RETRY_COUNT).apply()
     }
 
     fun markSent(date: LocalDate) {
@@ -68,6 +72,7 @@ class ShoppingReminderPreferences(context: Context) {
         const val KEY_PENDING_DATE = "pending_date"
         const val KEY_PENDING_MILLIS = "pending_millis"
         const val KEY_SENT_DATES = "sent_dates"
+        const val KEY_RETRY_COUNT = "retry_count"
         const val DEFAULT_HOUR = 14
         const val DEFAULT_MINUTE = 0
     }

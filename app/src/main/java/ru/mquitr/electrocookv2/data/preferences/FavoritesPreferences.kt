@@ -18,6 +18,7 @@ class FavoritesPreferences(context: Context) {
 
     companion object {
         private const val FAVORITES_KEY = "favorite_recipe_ids"
+        private val mutationLock = Any()
     }
 
     fun getFavoriteIds(): Set<Int> {
@@ -57,21 +58,21 @@ class FavoritesPreferences(context: Context) {
         return recipeId in getFavoriteIds()
     }
 
-    fun addFavorite(recipeId: Int) {
+    fun addFavorite(recipeId: Int) = synchronized(mutationLock) {
 
         saveFavorites(
             getFavoriteIds() + recipeId
         )
     }
 
-    fun removeFavorite(recipeId: Int) {
+    fun removeFavorite(recipeId: Int) = synchronized(mutationLock) {
 
         saveFavorites(
             getFavoriteIds() - recipeId
         )
     }
 
-    fun toggleFavorite(recipeId: Int) {
+    fun toggleFavorite(recipeId: Int) = synchronized(mutationLock) {
 
         if (isFavorite(recipeId)) {
             removeFavorite(recipeId)
@@ -80,9 +81,9 @@ class FavoritesPreferences(context: Context) {
         }
     }
 
-    fun removeFavorites(recipeIds: Set<Int>) {
+    fun removeFavorites(recipeIds: Set<Int>) = synchronized(mutationLock) {
 
-        if (recipeIds.isEmpty()) return
+        if (recipeIds.isEmpty()) return@synchronized
 
         saveFavorites(
             getFavoriteIds() - recipeIds

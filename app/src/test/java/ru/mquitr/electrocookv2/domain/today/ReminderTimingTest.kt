@@ -55,4 +55,34 @@ class ReminderTimingTest {
         assertEquals(day, ReminderTiming.nextDate(inOtherZone, time, day, emptySet()))
         assertTrue(ReminderTiming.maySend(inOtherZone, day, emptySet()))
     }
+
+    @Test fun failedDeliveryRetriesInFifteenMinutes() {
+        assertEquals(at(14, 15), ReminderTiming.retryAt(at(14), day, emptySet(), 0))
+        assertEquals(at(14, 30), ReminderTiming.retryAt(at(14, 15), day, emptySet(), 1))
+        assertEquals(at(14, 45), ReminderTiming.retryAt(at(14, 30), day, emptySet(), 2))
+    }
+
+    @Test fun retryLimitAndDayBoundary() {
+        assertEquals(null, ReminderTiming.retryAt(at(14), day, emptySet(), 3))
+        assertEquals(null, ReminderTiming.retryAt(at(23, 45), day, emptySet(), 0))
+        assertEquals(null, ReminderTiming.retryAt(at(14), day.minusDays(1), emptySet(), 0))
+        assertEquals(null, ReminderTiming.retryAt(at(14), day, setOf(day), 0))
+    }
+
+    @Test fun restartRetainsPendingRetry() {
+        val millis = at(14, 15).toInstant().toEpochMilli()
+        assertTrue(ReminderTiming.keepRetry(at(14, 5), day, millis, 1, emptySet()))
+        assertTrue(ReminderTiming.keepRetry(at(15), day, millis, 1, emptySet()))
+        assertFalse(ReminderTiming.keepRetry(at(15), day, millis, 0, emptySet()))
+        assertFalse(ReminderTiming.keepRetry(at(15), day, millis, 1, setOf(day)))
+        assertFalse(ReminderTiming.keepRetry(at(15), day, millis, 4, emptySet()))
+    }
+
+    @Test fun retryDoesNotSurviveIntoAnotherCalendarDay() {
+        val millis = at(14, 15).toInstant().toEpochMilli()
+        assertFalse(ReminderTiming.keepRetry(at(14).plusDays(1), day, millis, 1, emptySet()))
+        val otherZone = ZoneId.of("Pacific/Auckland")
+        val shifted = at(14).withZoneSameInstant(otherZone)
+        assertFalse(ReminderTiming.keepRetry(shifted, day, millis, 1, emptySet()))
+    }
 }

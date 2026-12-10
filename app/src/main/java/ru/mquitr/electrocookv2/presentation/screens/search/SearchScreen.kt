@@ -133,7 +133,7 @@ fun SearchScreen(
         )
     }
 
-    val allergens = remember {
+    val allergens = remember(allRecipes) {
 
         listOf(
 
@@ -147,8 +147,12 @@ fun SearchScreen(
 
             "Рыба",
 
-            "Морепродукты"
-        )
+            "Морепродукты",
+            "Соя"
+        ).plus(allRecipes.flatMap { it.allergens })
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase(java.util.Locale.ROOT) }
     }
 
     val speechLauncher =
@@ -321,7 +325,9 @@ fun SearchScreen(
 
                         recipe.allergens.none {
 
-                            it in selectedAllergens
+                            allergen -> selectedAllergens.any { selected ->
+                                allergen.trim().equals(selected.trim(), ignoreCase = true)
+                            }
                         }
             }
 

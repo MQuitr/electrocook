@@ -77,7 +77,7 @@ fun AboutScreen(
         ) {
 
             Text(
-                text = "ElectroCook",
+                text = "Кулинарный ассистент",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
@@ -124,7 +124,7 @@ fun AboutScreen(
                 )
 
                 Text(
-                    text = "ElectroCook — кулинарный ассистент " +
+                    text = "«Кулинарный ассистент» — приложение " +
                             "с поиском рецептов, фильтрами, избранным, " +
                             "ежедневным списком покупок и локальными напоминаниями.",
                     style = MaterialTheme.typography.bodyMedium

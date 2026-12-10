@@ -34,9 +34,9 @@ object PackageInstaller {
         Regex("images/[A-Za-z0-9_-]+\\.(webp|png|jpg|jpeg)")
 
     private const val MAX_ENTRIES = 200
-    private const val MAX_JSON_BYTES = 2L * 1024 * 1024
+    private const val MAX_JSON_BYTES = 4L * 1024 * 1024
     private const val MAX_IMAGE_BYTES = 8L * 1024 * 1024
-    private const val MAX_TOTAL_BYTES = 60L * 1024 * 1024
+    private const val MAX_TOTAL_IMAGE_BYTES = 60L * 1024 * 1024
 
     private data class ParsedPackage(
         val info: InstalledPackageEntity,
@@ -381,14 +381,14 @@ object PackageInstaller {
         }
     }
 
-    private fun extractArchive(
+    private suspend fun extractArchive(
         archiveFile: File,
         stagingDir: File
     ): String {
 
         val seenEntries = mutableSetOf<String>()
         var manifest: String? = null
-        var totalBytes = 0L
+        var totalImageBytes = 0L
 
         ZipInputStream(
             archiveFile.inputStream().buffered()
@@ -411,7 +411,7 @@ object PackageInstaller {
 
                     val output = ByteArrayOutputStream()
 
-                    totalBytes += copyLimited(
+                    copyLimited(
                         zip,
                         output,
                         MAX_JSON_BYTES
@@ -438,18 +438,12 @@ object PackageInstaller {
                     }
 
                     destination.outputStream().use { output ->
-                        totalBytes += copyLimited(
+                        totalImageBytes += copyLimited(
                             zip,
                             output,
-                            MAX_IMAGE_BYTES
+                            minOf(MAX_IMAGE_BYTES, MAX_TOTAL_IMAGE_BYTES - totalImageBytes)
                         )
                     }
-                }
-
-                if (totalBytes > MAX_TOTAL_BYTES) {
-                    throw IOException(
-                        "Превышен допустимый размер пакета"
-                    )
                 }
 
                 zip.closeEntry()
@@ -462,7 +456,7 @@ object PackageInstaller {
             )
     }
 
-    private fun copyLimited(
+    private suspend fun copyLimited(
         input: InputStream,
         output: OutputStream,
         limit: Long
@@ -472,6 +466,7 @@ object PackageInstaller {
         var copied = 0L
 
         while (true) {
+            currentCoroutineContext().ensureActive()
             val count = input.read(buffer)
             if (count == -1) break
 

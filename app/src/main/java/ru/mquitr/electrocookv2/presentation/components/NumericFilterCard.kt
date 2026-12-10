@@ -64,7 +64,7 @@ fun NumericFilterCard(
 
                         val value = it.toIntOrNull()
 
-                        if (value == null || value <= maxValue) {
+                        if (it.isEmpty() || (value != null && value in 0..maxValue)) {
                             onCustomValueChange(it)
                         }
                     }

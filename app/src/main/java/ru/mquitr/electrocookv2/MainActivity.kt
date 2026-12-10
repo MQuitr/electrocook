@@ -18,6 +18,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.Duration
+import java.time.ZonedDateTime
 import ru.mquitr.electrocookv2.data.notifications.ShoppingReminderScheduler
 import ru.mquitr.electrocookv2.data.preferences.OnboardingPreferences
 import ru.mquitr.electrocookv2.data.preferences.ThemePreferences
@@ -55,12 +57,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         ShoppingReminderScheduler.scheduleIfEnabled(this)
 
-        // Проверяем дату только пока Activity видима.
+        // Проверяем полночь, а также изменения системного времени во время работы.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     todayPlanStore.refreshDate()
-                    delay(1000)
+                    val now = ZonedDateTime.now()
+                    val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+                    delay(Duration.between(now, midnight).toMillis().coerceIn(1L, 60_000L))
                 }
             }
         }

@@ -260,7 +260,7 @@ fun SettingsScreen(
         )
 
         val permissionWarning = reminderPermissionMessage ?: if (reminderEnabled && !notificationsAllowed) {
-            "Уведомления отключены в настройках Android. Разрешите их для ElectroCook."
+            "Уведомления отключены в настройках Android. Разрешите их для приложения «Кулинарный ассистент»."
         } else null
         permissionWarning?.let { message ->
             Text(
@@ -275,9 +275,9 @@ fun SettingsScreen(
                             putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                         })
                     } catch (_: ActivityNotFoundException) {
-                        reminderPermissionMessage = "Откройте настройки уведомлений ElectroCook вручную."
+                        reminderPermissionMessage = "Откройте настройки уведомлений приложения вручную."
                     } catch (_: SecurityException) {
-                        reminderPermissionMessage = "Откройте настройки уведомлений ElectroCook вручную."
+                        reminderPermissionMessage = "Откройте настройки уведомлений приложения вручную."
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
