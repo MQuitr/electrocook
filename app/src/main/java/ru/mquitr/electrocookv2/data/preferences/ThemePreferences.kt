@@ -1,6 +1,7 @@
 package ru.mquitr.electrocookv2.data.preferences
 
 import android.content.Context
+import androidx.core.content.edit
 
 class ThemePreferences(
     context: Context
@@ -15,9 +16,9 @@ class ThemePreferences(
     fun saveDarkTheme(
         enabled: Boolean
     ) {
-        prefs.edit()
-            .putBoolean("dark_theme", enabled)
-            .apply()
+        prefs.edit {
+            putBoolean("dark_theme", enabled)
+        }
     }
 
     fun isDarkTheme(): Boolean {

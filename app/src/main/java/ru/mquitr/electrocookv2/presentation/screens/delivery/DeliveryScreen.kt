@@ -3,7 +3,7 @@ package ru.mquitr.electrocookv2.presentation.screens.delivery
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -170,12 +170,12 @@ private fun StoreButton(label: String, onClick: () -> Unit, modifier: Modifier =
 
 private fun openStore(context: Context, packageName: String, googlePlay: Boolean) {
     val storeIntent = if (googlePlay) {
-        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName"))
+        Intent(Intent.ACTION_VIEW, "market://details?id=$packageName".toUri())
             .setPackage("com.android.vending")
     } else {
         Intent(
             Intent.ACTION_VIEW,
-            Uri.parse("rustore://apps.rustore.ru/app/$packageName")
+            "rustore://apps.rustore.ru/app/$packageName".toUri()
         ).setPackage("ru.vk.store")
     }
 
@@ -194,7 +194,7 @@ private fun openStore(context: Context, packageName: String, googlePlay: Boolean
         false
     }
 
-    if (!launch(storeIntent) && !launch(Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)))) {
+    if (!launch(storeIntent) && !launch(Intent(Intent.ACTION_VIEW, fallbackUrl.toUri()))) {
         Toast.makeText(context, "Не удалось открыть магазин приложений", Toast.LENGTH_SHORT).show()
     }
 }

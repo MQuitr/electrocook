@@ -1,6 +1,7 @@
 package ru.mquitr.electrocookv2.data.preferences
 
 import android.content.Context
+import androidx.core.content.edit
 import java.time.LocalDate
 
 class ShoppingReminderPreferences(context: Context) {
@@ -14,9 +15,9 @@ class ShoppingReminderPreferences(context: Context) {
         preferences.getBoolean(KEY_ENABLED, false)
 
     fun setEnabled(enabled: Boolean) {
-        preferences.edit()
-            .putBoolean(KEY_ENABLED, enabled)
-            .apply()
+        preferences.edit {
+            putBoolean(KEY_ENABLED, enabled)
+        }
     }
 
     fun getHour(): Int =
@@ -29,10 +30,10 @@ class ShoppingReminderPreferences(context: Context) {
         require(hour in 0..23) { "Hour must be between 0 and 23" }
         require(minute in 0..59) { "Minute must be between 0 and 59" }
 
-        preferences.edit()
-            .putInt(KEY_HOUR, hour)
-            .putInt(KEY_MINUTE, minute)
-            .apply()
+        preferences.edit {
+            putInt(KEY_HOUR, hour)
+            putInt(KEY_MINUTE, minute)
+        }
     }
 
     fun pendingDate(): LocalDate? = readDate(KEY_PENDING_DATE)
@@ -45,21 +46,26 @@ class ShoppingReminderPreferences(context: Context) {
     fun retryCount(): Int = preferences.getInt(KEY_RETRY_COUNT, 0)
 
     fun savePending(date: LocalDate, millis: Long, retryCount: Int = 0) {
-        preferences.edit()
-            .putString(KEY_PENDING_DATE, date.toString())
-            .putLong(KEY_PENDING_MILLIS, millis)
-            .putInt(KEY_RETRY_COUNT, retryCount)
-            .apply()
+        preferences.edit {
+            putString(KEY_PENDING_DATE, date.toString())
+            putLong(KEY_PENDING_MILLIS, millis)
+            putInt(KEY_RETRY_COUNT, retryCount)
+        }
     }
 
     fun clearPending() {
-        preferences.edit().remove(KEY_PENDING_DATE).remove(KEY_PENDING_MILLIS)
-            .remove(KEY_RETRY_COUNT).apply()
+        preferences.edit {
+            remove(KEY_PENDING_DATE)
+            remove(KEY_PENDING_MILLIS)
+            remove(KEY_RETRY_COUNT)
+        }
     }
 
     fun markSent(date: LocalDate) {
         val recent = (listOf(date) + (sentDates() - date).sortedDescending()).take(32)
-        preferences.edit().putStringSet(KEY_SENT_DATES, recent.map { it.toString() }.toSet()).apply()
+        preferences.edit {
+            putStringSet(KEY_SENT_DATES, recent.map { it.toString() }.toSet())
+        }
     }
 
     private fun readDate(key: String): LocalDate? = preferences.getString(key, null)

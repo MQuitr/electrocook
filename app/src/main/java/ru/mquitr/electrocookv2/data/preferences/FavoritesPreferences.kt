@@ -2,6 +2,7 @@
 package ru.mquitr.electrocookv2.data.preferences
 
 import android.content.Context
+import androidx.core.content.edit
 import android.content.SharedPreferences
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -92,11 +93,11 @@ class FavoritesPreferences(context: Context) {
 
     private fun saveFavorites(favorites: Set<Int>) {
 
-        preferences.edit()
-            .putStringSet(
+        preferences.edit {
+            putStringSet(
                 FAVORITES_KEY,
                 favorites.map { it.toString() }.toSet()
             )
-            .apply()
+        }
     }
 }

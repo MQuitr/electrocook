@@ -1,6 +1,7 @@
 package ru.mquitr.electrocookv2.data.preferences
 
 import android.content.Context
+import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,11 +27,11 @@ class TodayPlanStore(context: Context) {
     private fun save(plan: TodayPlan) {
         if (plan == mutableState.value) return
         // Все три значения записываются одним редактором.
-        preferences.edit()
-            .putString("date", plan.date.toString())
-            .putStringSet("recipe_ids", plan.recipeIds.map { it.toString() }.toSet())
-            .putStringSet("purchased_keys", plan.purchasedKeys.toSet())
-            .apply()
+        preferences.edit {
+            putString("date", plan.date.toString())
+            putStringSet("recipe_ids", plan.recipeIds.map { it.toString() }.toSet())
+            putStringSet("purchased_keys", plan.purchasedKeys.toSet())
+        }
         mutableState.value = plan
     }
 

@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -96,10 +97,10 @@ fun SettingsScreen(
         mutableStateOf(reminderPreferences.isEnabled())
     }
     var reminderHour by remember(reminderPreferences) {
-        mutableStateOf(reminderPreferences.getHour())
+        mutableIntStateOf(reminderPreferences.getHour())
     }
     var reminderMinute by remember(reminderPreferences) {
-        mutableStateOf(reminderPreferences.getMinute())
+        mutableIntStateOf(reminderPreferences.getMinute())
     }
     var reminderPermissionMessage by remember {
         mutableStateOf<String?>(null)

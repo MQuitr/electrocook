@@ -1,6 +1,7 @@
 package ru.mquitr.electrocookv2.data.preferences
 
 import android.content.Context
+import androidx.core.content.edit
 
 class OnboardingPreferences(context: Context) {
 
@@ -11,6 +12,8 @@ class OnboardingPreferences(context: Context) {
     fun isCompleted(): Boolean = preferences.getBoolean("completed", false)
 
     fun markCompleted() {
-        preferences.edit().putBoolean("completed", true).apply()
+        preferences.edit {
+            putBoolean("completed", true)
+        }
     }
 }
