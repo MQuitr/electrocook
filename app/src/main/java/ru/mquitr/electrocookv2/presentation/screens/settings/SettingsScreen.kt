@@ -2,8 +2,11 @@ package ru.mquitr.electrocookv2.presentation.screens.settings
 
 import android.Manifest
 import android.app.TimePickerDialog
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +26,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import ru.mquitr.electrocookv2.data.local.ElectroCookDatabase
@@ -98,9 +105,25 @@ fun SettingsScreen(
         mutableStateOf<String?>(null)
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var notificationsAllowed by remember(context) {
+        mutableStateOf(ShoppingReminderScheduler.notificationsAllowed(context))
+    }
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsAllowed = ShoppingReminderScheduler.notificationsAllowed(context)
+                if (notificationsAllowed) reminderPermissionMessage = null
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
+        notificationsAllowed = ShoppingReminderScheduler.notificationsAllowed(context)
         if (granted) {
             reminderPreferences.setEnabled(true)
             reminderEnabled = true
@@ -171,6 +194,7 @@ fun SettingsScreen(
             Switch(
                 checked = reminderEnabled,
                 onCheckedChange = { enabled ->
+                    notificationsAllowed = ShoppingReminderScheduler.notificationsAllowed(context)
                     if (!enabled) {
                         reminderPreferences.setEnabled(false)
                         reminderEnabled = false
@@ -229,12 +253,35 @@ fun SettingsScreen(
             )
         }
 
-        reminderPermissionMessage?.let { message ->
+        Text(
+            "Android может доставлять напоминание позже выбранного времени, например при энергосбережении.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        val permissionWarning = reminderPermissionMessage ?: if (reminderEnabled && !notificationsAllowed) {
+            "Уведомления отключены в настройках Android. Разрешите их для ElectroCook."
+        } else null
+        permissionWarning?.let { message ->
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
+            OutlinedButton(
+                onClick = {
+                    try {
+                        context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        })
+                    } catch (_: ActivityNotFoundException) {
+                        reminderPermissionMessage = "Откройте настройки уведомлений ElectroCook вручную."
+                    } catch (_: SecurityException) {
+                        reminderPermissionMessage = "Откройте настройки уведомлений ElectroCook вручную."
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Настройки уведомлений Android") }
         }
 
         HorizontalDivider()

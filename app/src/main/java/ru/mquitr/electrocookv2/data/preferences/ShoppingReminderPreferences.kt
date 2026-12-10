@@ -1,6 +1,7 @@
 package ru.mquitr.electrocookv2.data.preferences
 
 import android.content.Context
+import java.time.LocalDate
 
 class ShoppingReminderPreferences(context: Context) {
 
@@ -34,10 +35,39 @@ class ShoppingReminderPreferences(context: Context) {
             .apply()
     }
 
+    fun pendingDate(): LocalDate? = readDate(KEY_PENDING_DATE)
+
+    fun pendingMillis(): Long = preferences.getLong(KEY_PENDING_MILLIS, 0L)
+
+    fun sentDates(): Set<LocalDate> = preferences.getStringSet(KEY_SENT_DATES, emptySet())
+        .orEmpty().mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }.toSet()
+
+    fun savePending(date: LocalDate, millis: Long) {
+        preferences.edit()
+            .putString(KEY_PENDING_DATE, date.toString())
+            .putLong(KEY_PENDING_MILLIS, millis)
+            .apply()
+    }
+
+    fun clearPending() {
+        preferences.edit().remove(KEY_PENDING_DATE).remove(KEY_PENDING_MILLIS).apply()
+    }
+
+    fun markSent(date: LocalDate) {
+        val recent = (listOf(date) + (sentDates() - date).sortedDescending()).take(32)
+        preferences.edit().putStringSet(KEY_SENT_DATES, recent.map { it.toString() }.toSet()).apply()
+    }
+
+    private fun readDate(key: String): LocalDate? = preferences.getString(key, null)
+        ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
     private companion object {
         const val KEY_ENABLED = "enabled"
         const val KEY_HOUR = "hour"
         const val KEY_MINUTE = "minute"
+        const val KEY_PENDING_DATE = "pending_date"
+        const val KEY_PENDING_MILLIS = "pending_millis"
+        const val KEY_SENT_DATES = "sent_dates"
         const val DEFAULT_HOUR = 14
         const val DEFAULT_MINUTE = 0
     }

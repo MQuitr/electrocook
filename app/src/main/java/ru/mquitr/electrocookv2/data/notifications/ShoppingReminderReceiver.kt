@@ -9,19 +9,24 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import ru.mquitr.electrocookv2.MainActivity
+import ru.mquitr.electrocookv2.R
 import ru.mquitr.electrocookv2.data.local.LocalRecipesRepository
 import ru.mquitr.electrocookv2.data.preferences.ShoppingReminderPreferences
 import ru.mquitr.electrocookv2.data.preferences.TodayPlanStore
-import java.time.LocalDate
+import ru.mquitr.electrocookv2.domain.today.ReminderTiming
+import java.time.ZonedDateTime
 
 class ShoppingReminderReceiver : BroadcastReceiver() {
 
@@ -37,44 +42,52 @@ class ShoppingReminderReceiver : BroadcastReceiver() {
             }
 
             ShoppingReminderScheduler.ACTION_REMIND -> {
-                sendReminder(appContext)
+                sendReminder(appContext, intent.getLongExtra(ShoppingReminderScheduler.EXTRA_SCHEDULED_MILLIS, 0L))
             }
         }
     }
 
-    private fun sendReminder(context: Context) {
-        if (!ShoppingReminderPreferences(context).isEnabled()) {
+    private fun sendReminder(context: Context, expectedMillis: Long) {
+        val preferences = ShoppingReminderPreferences(context)
+        if (!preferences.isEnabled() || expectedMillis == 0L || preferences.pendingMillis() != expectedMillis) return
+        val now = ZonedDateTime.now()
+        if (preferences.pendingDate() != now.toLocalDate() || expectedMillis > now.toInstant().toEpochMilli()) {
+            ShoppingReminderScheduler.scheduleIfEnabled(context)
             return
         }
 
         val pendingResult = goAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        // DB читается вне главного потока; план и настройки перепроверяются непосредственно перед отправкой.
+        CoroutineScope(Dispatchers.Main.immediate).launch {
             try {
-                val planStore = TodayPlanStore(context)
-                val recipes = LocalRecipesRepository(context)
-                    .observeRecipesWithDetails()
-                    .first()
-
-                planStore.reconcile(recipes)
-                val plan = planStore.state.value
-
-                if (plan.date != LocalDate.now()) {
+                val recipes = withTimeoutOrNull(7_000L) {
+                    withContext(Dispatchers.IO) {
+                        LocalRecipesRepository(context).observeRecipesWithDetails().first()
+                    }
+                } ?: run {
+                    Log.w("ShoppingReminder", "Recipe lookup timed out")
                     return@launch
                 }
 
-                val unpurchasedItems = plan.shoppingItems(recipes)
-                    .filter { it.key !in plan.purchasedKeys }
+                val current = ZonedDateTime.now()
+                if (!preferences.isEnabled() || preferences.pendingMillis() != expectedMillis ||
+                    !ReminderTiming.maySend(current, preferences.pendingDate(), preferences.sentDates()) ||
+                    expectedMillis > current.toInstant().toEpochMilli() || !canPostNotifications(context)
+                ) return@launch
 
-                if (unpurchasedItems.isEmpty() || !canPostNotifications(context)) {
-                    return@launch
+                val plan = TodayPlanStore.readSnapshot(context).forDate(current.toLocalDate())
+                val unpurchased = plan.shoppingItems(recipes).filter { it.key !in plan.purchasedKeys }
+                if (unpurchased.isNotEmpty()) {
+                    postNotification(context, unpurchased.map { it.name })
+                    preferences.markSent(current.toLocalDate())
                 }
-
-                postNotification(context, unpurchasedItems.map { it.name })
-            } catch (_: Exception) {
-                // Ошибка чтения базы не должна завершать процесс приложения.
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                Log.w("ShoppingReminder", "Unable to deliver reminder", exception)
             } finally {
                 try {
-                    ShoppingReminderScheduler.scheduleIfEnabled(context)
+                    ShoppingReminderScheduler.scheduleAfterDelivery(context, expectedMillis)
                 } finally {
                     pendingResult.finish()
                 }
@@ -93,16 +106,16 @@ class ShoppingReminderReceiver : BroadcastReceiver() {
             return false
         }
 
-        return NotificationManagerCompat.from(context).areNotificationsEnabled()
+        return ShoppingReminderScheduler.notificationsAllowed(context)
     }
 
     private fun postNotification(context: Context, productNames: List<String>) {
         val notificationManager =
-            context.getSystemService(NotificationManager::class.java)
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         notificationManager.createNotificationChannel(
             NotificationChannel(
-                CHANNEL_ID,
+                ShoppingReminderScheduler.CHANNEL_ID,
                 "Напоминания о покупках",
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
@@ -130,8 +143,8 @@ class ShoppingReminderReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_agenda)
+        val notification = NotificationCompat.Builder(context, ShoppingReminderScheduler.CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_shopping_reminder)
             .setContentTitle("Пора за покупками!")
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
@@ -140,12 +153,10 @@ class ShoppingReminderReceiver : BroadcastReceiver() {
             .setContentIntent(contentIntent)
             .build()
 
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+        NotificationManagerCompat.from(context).notify(ShoppingReminderScheduler.NOTIFICATION_ID, notification)
     }
 
     private companion object {
-        const val CHANNEL_ID = "shopping_reminders"
-        const val NOTIFICATION_ID = 14001
         const val ACTIVITY_REQUEST_CODE = 14002
     }
 }

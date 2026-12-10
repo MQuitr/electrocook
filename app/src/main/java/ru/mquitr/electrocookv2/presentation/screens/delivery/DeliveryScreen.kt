@@ -175,8 +175,8 @@ private fun openStore(context: Context, packageName: String, googlePlay: Boolean
     } else {
         Intent(
             Intent.ACTION_VIEW,
-            Uri.parse("https://www.rustore.ru/catalog/app/$packageName")
-        )
+            Uri.parse("rustore://apps.rustore.ru/app/$packageName")
+        ).setPackage("ru.vk.store")
     }
 
     val fallbackUrl = if (googlePlay) {

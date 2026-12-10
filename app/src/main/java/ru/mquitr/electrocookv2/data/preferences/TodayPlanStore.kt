@@ -11,7 +11,7 @@ import java.time.LocalDate
 /** Один экземпляр на Activity; операции выполняются в главном потоке. */
 class TodayPlanStore(context: Context) {
     private val preferences = context.applicationContext.getSharedPreferences(
-        "today_plan_preferences", Context.MODE_PRIVATE
+        PREFERENCES_NAME, Context.MODE_PRIVATE
     )
 
     private val mutableState = MutableStateFlow(read())
@@ -21,18 +21,7 @@ class TodayPlanStore(context: Context) {
         refreshDate()
     }
 
-    private fun read(): TodayPlan {
-        val savedDate = preferences.getString("date", null)
-            ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-            ?: return TodayPlan(LocalDate.now())
-        return TodayPlan(
-            date = savedDate,
-            recipeIds = preferences.getStringSet("recipe_ids", emptySet())
-                .orEmpty().mapNotNull { it.toIntOrNull() }.toSet(),
-            purchasedKeys = preferences.getStringSet("purchased_keys", emptySet())
-                .orEmpty().toSet()
-        )
-    }
+    private fun read(): TodayPlan = readSnapshot(preferences)
 
     private fun save(plan: TodayPlan) {
         if (plan == mutableState.value) return
@@ -63,4 +52,28 @@ class TodayPlanStore(context: Context) {
         refreshDate()
         save(mutableState.value.setPurchased(key, purchased, availableRecipes))
     }
+
+    companion object {
+        private const val PREFERENCES_NAME = "today_plan_preferences"
+
+        /** Фоновая проверка только читает единый снимок и не изменяет план Activity. */
+        fun readSnapshot(context: Context): TodayPlan = readSnapshot(
+            context.applicationContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+        )
+
+        private fun readSnapshot(preferences: android.content.SharedPreferences): TodayPlan {
+            val values = preferences.all
+            val savedDate = (values["date"] as? String)
+                ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                ?: return TodayPlan(LocalDate.now())
+            fun strings(key: String) = (values[key] as? Set<*>)
+                .orEmpty().filterIsInstance<String>()
+            return TodayPlan(
+                date = savedDate,
+                recipeIds = strings("recipe_ids").mapNotNull { it.toIntOrNull() }.toSet(),
+                purchasedKeys = strings("purchased_keys").toSet()
+            )
+        }
+    }
+
 }
