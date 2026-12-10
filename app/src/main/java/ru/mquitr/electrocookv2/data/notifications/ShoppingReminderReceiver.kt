@@ -79,8 +79,9 @@ class ShoppingReminderReceiver : BroadcastReceiver() {
 
                 val plan = TodayPlanStore.readSnapshot(context).forDate(current.toLocalDate())
                 val unpurchased = plan.shoppingItems(recipes).filter { it.key !in plan.purchasedKeys }
-                if (unpurchased.isNotEmpty()) {
+                if (unpurchased.isNotEmpty() &&
                     postNotification(context, unpurchased.map { it.name })
+                ) {
                     preferences.markSent(current.toLocalDate())
                 }
             } catch (exception: CancellationException) {
@@ -115,7 +116,7 @@ class ShoppingReminderReceiver : BroadcastReceiver() {
         return ShoppingReminderScheduler.notificationsAllowed(context)
     }
 
-    private fun postNotification(context: Context, productNames: List<String>) {
+    private fun postNotification(context: Context, productNames: List<String>): Boolean {
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
@@ -159,7 +160,27 @@ class ShoppingReminderReceiver : BroadcastReceiver() {
             .setContentIntent(contentIntent)
             .build()
 
-        NotificationManagerCompat.from(context).notify(ShoppingReminderScheduler.NOTIFICATION_ID, notification)
+        if (!ShoppingReminderScheduler.notificationsAllowed(context)) return false
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+
+        return try {
+            NotificationManagerCompat.from(context).notify(
+                ShoppingReminderScheduler.NOTIFICATION_ID,
+                notification
+            )
+            true
+        } catch (exception: SecurityException) {
+            Log.w("ShoppingReminder", "Notification permission is unavailable", exception)
+            false
+        }
     }
 
     private companion object {
