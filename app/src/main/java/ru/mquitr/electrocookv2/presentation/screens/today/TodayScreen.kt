@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,6 +30,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,7 +62,9 @@ fun TodayScreen(
     }
 
     val recipes = plan.selectedRecipes(availableRecipes)
-    val shoppingItems = plan.shoppingItems(availableRecipes)
+    val shoppingItems = remember(plan.recipeIds, availableRecipes) {
+        plan.shoppingItems(availableRecipes)
+    }
     val purchasedCount = shoppingItems.count { it.key in plan.purchasedKeys }
     val animatedProgress by animateFloatAsState(
         targetValue = if (shoppingItems.isEmpty()) 1f else purchasedCount.toFloat() / shoppingItems.size,
@@ -187,18 +192,48 @@ fun TodayScreen(
 @Composable
 private fun ShoppingRow(item: ShoppingItem, purchased: Boolean, onChange: (Boolean) -> Unit) {
     val decoration = if (purchased) TextDecoration.LineThrough else TextDecoration.None
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(value = purchased, role = Role.Checkbox, onValueChange = onChange)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Checkbox(checked = purchased, onCheckedChange = null)
-        Column(Modifier.weight(1f)) {
-            Text(item.name, style = MaterialTheme.typography.bodyLarge, textDecoration = decoration)
-            Text(item.amount, style = MaterialTheme.typography.bodyMedium, textDecoration = decoration)
+    var expanded by rememberSaveable(item.key) { mutableStateOf(false) }
+    val hasDetails = item.sources.size > 1
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .toggleable(value = purchased, role = Role.Checkbox, onValueChange = onChange)
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Checkbox(checked = purchased, onCheckedChange = null)
+            Column(Modifier.weight(1f)) {
+                Text(item.name, style = MaterialTheme.typography.bodyLarge, textDecoration = decoration)
+                Text(item.amount, style = MaterialTheme.typography.bodyMedium, textDecoration = decoration)
+            }
+        }
+        if (hasDetails) {
+            IconButton(onClick = { expanded = !expanded }) {
+                Icon(
+                    if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = if (expanded) {
+                        "${item.name} — скрыть количество по блюдам"
+                    } else {
+                        "${item.name} — показать количество по блюдам"
+                    }
+                )
+            }
+        }
+    }
+    if (hasDetails && expanded) {
+        Column(
+            modifier = Modifier.padding(start = 36.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            item.sources.forEach { source ->
+                Text(
+                    "${source.recipeTitle} — ${source.ingredient.name}, ${source.ingredient.amount}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
     HorizontalDivider()

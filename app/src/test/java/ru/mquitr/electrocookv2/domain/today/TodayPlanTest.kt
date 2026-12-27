@@ -48,6 +48,89 @@ class TodayPlanTest {
     }
 
     @Test
+    fun combinesSaladIngredientsWithoutLosingAlternativesOrDifferentProducts() {
+        val first = recipe(1, "Сыр твердый или полутвердый" to "150 г",
+            "Помидоры черри" to "175 г", "Майонез" to "40 г")
+        val second = recipe(2, "Помидоры черри" to "150 г", "Лимонный сок" to "20 мл",
+            "Дижонская горчица" to "0,5 ч. л.")
+        val third = recipe(3, "Сыр твёрдый" to "100 г", "Майонез" to "30 г",
+            "Лимонный сок" to "5 мл", "Горчица" to "0,5 ч. л.")
+        val items = buildShoppingItems(listOf(first, second, third))
+        assertEquals(6, items.size)
+        val cheese = items.single { it.name == "Сыр твёрдый" }
+        assertEquals("250 г", cheese.amount)
+        assertEquals(listOf(
+            ShoppingSource(first.title, first.ingredients.first()),
+            ShoppingSource(third.title, third.ingredients.first())
+        ), cheese.sources)
+        assertEquals("325 г", items.single { it.name == "Помидоры черри" }.amount)
+        assertEquals("70 г", items.single { it.name == "Майонез" }.amount)
+        assertEquals("25 мл", items.single { it.name == "Лимонный сок" }.amount)
+        assertEquals("0,5 ч. л.", items.single { it.name == "Горчица" }.amount)
+        assertEquals("0,5 ч. л.", items.single { it.name == "Дижонская горчица" }.amount)
+        assertEquals(items, buildShoppingItems(listOf(third, second, first, third)))
+        assertEquals("Сыр твердый или полутвердый",
+            buildShoppingItems(listOf(first)).single { it.name.startsWith("Сыр") }.name)
+    }
+
+    @Test
+    fun keepsBothCheeseOptionsWhenChoiceIsAmbiguous() {
+        val flexible = recipe(1, "Твёрдый или полутвёрдый сыр" to "150 г")
+        val semiHard = recipe(2, "Сыр полутвёрдый" to "100 г")
+        val hard = recipe(3, "Сыр твёрдый" to "50 г")
+        val pair = buildShoppingItems(listOf(flexible, semiHard)).single()
+        assertEquals("Сыр полутвёрдый", pair.name)
+        assertEquals("250 г", pair.amount)
+        val all = buildShoppingItems(listOf(flexible, semiHard, hard))
+        assertEquals(3, all.size)
+        assertEquals("150 г", all.single { it.name.contains(" или ") }.amount)
+        assertEquals("100 г", all.single { it.name == "Сыр полутвёрдый" }.amount)
+        assertEquals("50 г", all.single { it.name == "Сыр твёрдый" }.amount)
+    }
+
+    @Test
+    fun joinsEquivalentNamesAndUnitsButKeepsDistinctIngredients() {
+        val first = recipe(1, "Очищенные креветки" to "250г", "Чеснок" to "1 зубчик",
+            "Горчица" to "1/2 ч.л.", "Соль" to "1 щепотка", "Помидоры" to "1 шт.")
+        val second = recipe(2, "Креветки очищенные" to "0,3 кг", "Чеснок" to "3 зубчика",
+            "Горчица" to "0,5 ч. л.", "Соль" to "1 щепотка", "Помидоры черри" to "150 г")
+        val third = recipe(3, "Креветки очищенные (сырые)" to "200 г",
+            "Горчица" to "1 ст. л.", "Чеснок" to "1 головка")
+        val items = buildShoppingItems(listOf(first, second, third))
+        assertEquals(7, items.size)
+        assertEquals("550 г", items.single { it.name == "Креветки очищенные" }.amount)
+        assertEquals("200 г", items.single { it.name.endsWith("(сырые)") }.amount)
+        assertEquals("4 зубчика + 1 головка", items.single { it.name == "Чеснок" }.amount)
+        assertEquals("1 ст. л. + 1 ч. л.", items.single { it.name == "Горчица" }.amount)
+        assertEquals("2 щепотки", items.single { it.name == "Соль" }.amount)
+        assertEquals("1 шт.", items.single { it.name == "Помидоры" }.amount)
+        assertEquals("150 г", items.single { it.name == "Помидоры черри" }.amount)
+    }
+
+    @Test
+    fun addingAndRemovingSaladsRecalculatesOnlyAffectedPurchases() {
+        val first = recipe(1, "Сыр твердый или полутвердый" to "150 г", "Майонез" to "40 г",
+            "Соль" to "по вкусу", "Чеснок" to "3 зубчика")
+        val second = recipe(2, "Твёрдый сыр" to "100 г", "Майонез" to "30 г", "Соль" to "по вкусу")
+        val recipes = listOf(first, second)
+        var plan = TodayPlan(date, setOf(1))
+        val original = plan.shoppingItems(recipes)
+        original.forEach { plan = plan.setPurchased(it.key, true, recipes) }
+        val garlicKey = original.single { it.name == "Чеснок" }.key
+        plan = plan.setRecipeSelected(2, true, recipes)
+        assertEquals(setOf(garlicKey), plan.purchasedKeys)
+        val updated = plan.shoppingItems(recipes)
+        assertEquals(4, updated.size)
+        assertEquals("250 г", updated.single { it.name == "Сыр твёрдый" }.amount)
+        assertEquals("70 г", updated.single { it.name == "Майонез" }.amount)
+        assertEquals("по вкусу", updated.single { it.name == "Соль" }.amount)
+        updated.forEach { plan = plan.setPurchased(it.key, true, recipes) }
+        plan = plan.setRecipeSelected(2, false, recipes)
+        assertEquals(original, plan.shoppingItems(recipes))
+        assertEquals(setOf(garlicKey), plan.purchasedKeys)
+    }
+
+    @Test
     fun selectionIsIdempotentAndUnchangedMarksArePreserved() {
         val first = recipe(1, "Яйца" to "2 шт.")
         val second = recipe(2, "Помидоры" to "200 г")
